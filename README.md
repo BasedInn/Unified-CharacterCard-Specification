@@ -1,8 +1,8 @@
 # Unified Character Card Specification
 
-**Status:** Consolidated Reference Document
-**Version:** `2.0.2-consolidated`
-**Date:** 2026-12-31
+**Status:** Consolidated Reference Document  
+**Version:** `2.0.2-consolidated`  
+**Date:** 2026-12-31  
 **Based On:** Character Card V2 (malfoyslastname/character-card-spec-v2), Character Card V3
 (kwaroran/character-card-spec-v3)
 
@@ -1243,7 +1243,7 @@ fallback chain length, the limit **SHOULD** be at least 5.
 
 #### 9.2.1 `@@activate_only_after`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** The entry **SHOULD NOT** match until the chat log's assistant message count is equal
 to or greater than the specified value.
 
@@ -1252,7 +1252,7 @@ received.
 
 #### 9.2.2 `@@activate_only_every`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** The entry **SHOULD NOT** match unless the chat log's assistant message count is
 divisible by the specified value.
 
@@ -1261,26 +1261,26 @@ If message counting is not possible, the fallback behavior is contradictory in u
 
 #### 9.2.3 `@@keep_activate_after_match`
 
-**Value:** None (flag)
+**Value:** None (flag)  
 **Behavior:** Once the entry matches, it **SHOULD** remain active **IN ANY CASE** for subsequent
 messages, even if keys no longer match (see
 [§12.14](#1214-keep_activate_after_match--dont_activate_after_match-wording)).
 
 #### 9.2.4 `@@dont_activate_after_match`
 
-**Value:** None (flag)
+**Value:** None (flag)  
 **Behavior:** Once the entry matches, it **SHOULD NOT** match again **IN ANY CASE** for subsequent
 messages (see [§12.14](#1214-keep_activate_after_match--dont_activate_after_match-wording)).
 
 #### 9.2.5 `@@activate`
 
-**Value:** None (flag)
+**Value:** None (flag)  
 **Behavior:** The entry **SHOULD** match **IN ANY CASE**, regardless of key matches or other
 conditions.
 
 #### 9.2.6 `@@dont_activate`
 
-**Value:** None (flag)
+**Value:** None (flag)  
 **Behavior:** The entry **SHOULD NOT** match **IN ANY CASE**, unless `@@activate` is also present.
 Useful for disabling entries or as fallback targets.
 
@@ -1288,7 +1288,7 @@ Useful for disabling entries or as fallback targets.
 
 #### 9.3.1 `@@depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Insert the content at the specified depth in the chat log (0 = most recent, higher =
 earlier). If the value is greater than the total message count, insert before the oldest message.
 If the value is less than 1, insert after the most recent message. Ignored in non-chat contexts.
@@ -1308,7 +1308,7 @@ Ignored if `@@position` is present. (Upstream also mentions ignoring if `@@after
 
 #### 9.3.2 `@@instruct_depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Same as `@@depth` but measures depth in tokens rather than messages. Suitable for
 non-chat contexts.
 
@@ -1316,7 +1316,7 @@ Ignored if the context is chat-based or if `@@position` is present.
 
 #### 9.3.3 `@@reverse_depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Same as `@@depth` but counting from the oldest message. Equivalent to
 `@@depth <total_messages - value>`.
 
@@ -1325,7 +1325,7 @@ Ignored if `@@position` or `@@depth` is present. (See
 
 #### 9.3.4 `@@reverse_instruct_depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Same as `@@instruct_depth` but counting from the beginning. Equivalent to
 `@@instruct_depth <total_tokens - value>`.
 
@@ -1333,7 +1333,7 @@ Ignored if the context is chat-based or if `@@position` or `@@instruct_depth` is
 
 #### 9.3.5 `@@position`
 
-**Value:** String
+**Value:** String  
 **Behavior:** Insert content at a named position in the prompt structure.
 
 | Value         | Position                       |
@@ -1347,19 +1347,19 @@ Applications **MAY** support additional positions. Unrecognized positions **SHOU
 
 #### 9.3.6 `@@role`
 
-**Value:** `"assistant"`, `"system"`, or `"user"`
+**Value:** `"assistant"`, `"system"`, or `"user"`  
 **Behavior:** Treat the content as having the specified role. Relevant for chat-format APIs.
 
 ### 9.4 Scanning Decorators
 
 #### 9.4.1 `@@scan_depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Override the lorebook's `scan_depth` for this entry only.
 
 #### 9.4.2 `@@instruct_scan_depth`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** Same as `@@scan_depth` but measured in tokens rather than messages. Ignored if the
 context is chat-based or if recent tokens cannot be determined.
 
@@ -1367,7 +1367,7 @@ context is chat-based or if recent tokens cannot be determined.
 
 #### 9.5.1 `@@is_greeting`
 
-**Value:** Integer
+**Value:** Integer  
 **Behavior:** The entry **MUST NOT** match unless the active greeting index equals the specified
 value.
 
@@ -1396,7 +1396,7 @@ Ignored if context limit detection is not possible.
 
 #### 9.6.1 `@@additional_keys`
 
-**Value:** Comma-separated strings
+**Value:** Comma-separated strings  
 **Behavior:** The entry **SHOULD NOT** match unless the chat log contains at least one of these
 additional keys (in addition to the primary `keys` requirement).
 
@@ -1408,7 +1408,7 @@ entry **MUST** be considered not a match. Applications **MAY** ignore this decor
 
 #### 9.6.2 `@@exclude_keys`
 
-**Value:** Comma-separated strings
+**Value:** Comma-separated strings  
 **Behavior:** The entry **SHOULD NOT** match if the chat log contains any of these keys.
 
 Ignored when `use_regex` is `true`.
@@ -1417,7 +1417,7 @@ Ignored when `use_regex` is `true`.
 
 #### 9.7.1 `@@disable_ui_prompt`
 
-**Value:** String (`"post_history_instructions"` or `"system_prompt"`)
+**Value:** String (`"post_history_instructions"` or `"system_prompt"`)  
 **Behavior:** Applications **MAY** disable the specified UI-level prompt when this entry is active.
 
 Applications **MAY** define additional UI prompt types.
@@ -1436,12 +1436,12 @@ Curly Braced Syntax (CBS), also called macros, provides dynamic value substituti
 
 #### 10.1.1 `{{char}}`
 
-**Aliases:** `<char>` (V3), `<bot>` (V3), `<BOT>` (V1/V2)
+**Aliases:** `<char>` (V3), `<bot>` (V3), `<BOT>` (V1/V2)  
 **Replacement:** The character's `nickname` (if present and non-empty) or `name`.
 
 #### 10.1.2 `{{user}}`
 
-**Aliases:** `<USER>` (V1/V2)
+**Aliases:** `<USER>` (V1/V2)  
 **Replacement:** The user's display name or current persona name.
 
 ### 10.2 Randomization Macros
@@ -1473,19 +1473,19 @@ expressions in the same generation context.
 
 #### 10.3.1 `{{// A}}`
 
-**Replacement:** Empty string.
+**Replacement:** Empty string.  
 **Behavior:** The content `A` is discarded entirely and **SHOULD NOT** be displayed to the user.
 **SHOULD NOT** be used for lorebook key matching.
 
 #### 10.3.2 `{{hidden_key:A}}`
 
-**Replacement:** Empty string.
+**Replacement:** Empty string.  
 **Behavior:** Same as `{{// A}}` but the value **SHOULD** be considered for recursive lorebook
 scanning.
 
 #### 10.3.3 `{{comment: A}}`
 
-**Replacement:** Empty string (in prompts).
+**Replacement:** Empty string (in prompts).  
 **Behavior:** The content `A` **MAY** be displayed to the user as an inline comment in the UI but
 **MUST** NOT be sent to the AI model. **SHOULD NOT** be used for lorebook key matching.
 
@@ -1501,7 +1501,7 @@ scanning.
 
 #### 10.5.1 `{{original}}`
 
-**Context:** Only valid within `system_prompt` and `post_history_instructions` fields.
+**Context:** Only valid within `system_prompt` and `post_history_instructions` fields.  
 **Replacement:** The default/global value that would have been used if the character-specific field
 were empty.
 
@@ -1559,7 +1559,7 @@ this consolidated document.
 
 ### 12.1 `{{user}}` in `name` Field
 
-**Source:** V1 Specification
+**Source:** V1 Specification  
 **Issue:** Whether `{{user}}` and `<USER>` should be replaced inside the `name` field is explicitly
 marked as "UNSPECIFIED."
 
@@ -1568,7 +1568,7 @@ circular references.
 
 ### 12.2 WEBP Embedding
 
-**Source:** V1 Specification
+**Source:** V1 Specification  
 **Issue:** WEBP embedding is explicitly not covered "due to technical ambiguities."
 
 **Recommendation:** Implementations requiring WEBP support should define their own embedding
@@ -1576,7 +1576,7 @@ mechanism or convert to PNG.
 
 ### 12.3 Default User Name
 
-**Source:** V1 Specification
+**Source:** V1 Specification  
 **Issue:** A default value for the user's name "**MUST** exist" but no specific default is mandated.
 
 **Recommendation:** Common defaults include `"User"`, `"You"`, or `"Anon"`.
@@ -1589,7 +1589,7 @@ mechanism or convert to PNG.
 
 ### 12.5 `**MAY** NOT` vs `**MAY**` in V3
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** The V3 spec defines `**MAY** NOT` with the adjective "forbidden" but states it means
 "truly optional." This is contradictory.
 
@@ -1598,7 +1598,7 @@ mechanism or convert to PNG.
 
 ### 12.6 `{{original}}` Scope
 
-**Source:** V2 Specification
+**Source:** V2 Specification  
 **Issue:** The `{{original}}` placeholder description for `post_history_instructions` incorrectly
 references "system_prompt" in the replacement text.
 
@@ -1607,7 +1607,7 @@ post-history instructions, not the system prompt.
 
 ### 12.7 V3 `group_only_greetings` Requirement
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** The TypeScript interface shows `group_only_greetings: Array<string>` (required), but
 behavioral text does not mandate a default.
 
@@ -1615,7 +1615,7 @@ behavioral text does not mandate a default.
 
 ### 12.8 PNG Chunk Naming ("Chara" vs "chara")
 
-**Source:** V1 Specification
+**Source:** V1 Specification  
 **Issue:** V1 refers to "Chara" EXIF metadata, but PNG uses tEXt chunks. The chunk keyword is
 `chara` (lowercase in practice).
 
@@ -1623,7 +1623,7 @@ behavioral text does not mandate a default.
 
 ### 12.9 Prefill Concatenation Order
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** When multiple entries with `@@depth 0` and `@@role assistant` exist, they are
 concatenated "in insertion_order," but it's unclear if this means ascending or descending.
 
@@ -1631,7 +1631,7 @@ concatenated "in insertion_order," but it's unclear if this means ascending or d
 
 ### 12.10 Regex in `secondary_keys`
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** States `secondary_keys` "**SHOULD** be ignored" when `use_regex` is true, but
 `@@additional_keys` works with regex. Inconsistent behavior.
 
@@ -1640,7 +1640,7 @@ requiring secondary conditions.
 
 ### 12.11 `@@reverse_depth` Chat-Context Typo
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** States *"if the context is chat based, the application **SHOULD** ignore this
 decorator,"* which appears to be a copy-paste error from `@@instruct_depth` /
 `@@reverse_instruct_depth`.
@@ -1649,7 +1649,7 @@ decorator,"* which appears to be a copy-paste error from `@@instruct_depth` /
 
 ### 12.12 Dangling `@@after` Reference
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** Under `@@depth`, states *"If decorator `@@after` is present, the application **SHOULD**
 ignore this decorator,"* but `@@after` is not defined anywhere in the specification.
 
@@ -1657,7 +1657,7 @@ ignore this decorator,"* but `@@after` is not defined anywhere in the specificat
 
 ### 12.13 `@@activate_only_every` Fallback Contradiction
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** Contains two consecutive fallback paragraphs for when message counts cannot be
 determined: the first states the application **SHOULD** activate; the second states it **SHOULD
 NOT** activate until the Nth user input and then reset the counter.
@@ -1666,7 +1666,7 @@ NOT** activate until the Nth user input and then reset the counter.
 
 ### 12.14 `@@keep_activate_after_match` / `@@dont_activate_after_match` Wording
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** States the rule applies if the entry matched before *"more than once"* rather than
 *"at least once."*
 
@@ -1674,7 +1674,7 @@ NOT** activate until the Nth user input and then reset the counter.
 
 ### 12.15 `secondary_keys` Type vs. Prose
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** The TypeScript interface types `secondary_keys` as `Array<string>`, while the prose
 describes it as *"multiple values separated by a comma, as strings."*
 
@@ -1683,7 +1683,7 @@ implementations.
 
 ### 12.16 `{{pick::...}}` Double-Colon Example
 
-**Source:** V3 Specification
+**Source:** V3 Specification  
 **Issue:** The heading defines `{{pick:A,B,C...}}`, while the example writes
 `{{pick::Hello,Hi,Hey}}`.
 
