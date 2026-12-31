@@ -1,8 +1,8 @@
 # Unified Character Card Specification
 
-**Status:** Consolidated Reference Document  
-**Version:** `2.0.1-consolidated`  
-**Date:** 2026-01-26  
+**Status:** Consolidated Reference Document
+**Version:** `2.0.2-consolidated`
+**Date:** 2026-12-31
 **Based On:** Character Card V2 (malfoyslastname/character-card-spec-v2), Character Card V3
 (kwaroran/character-card-spec-v3)
 
@@ -180,7 +180,7 @@ The key words in this specification are to be interpreted as follows:
 | **SHOULD**      | RECOMMENDED     | A strong recommendation. Deviations are permitted only when the implications are fully understood and carefully considered. |
 | **SHOULD NOT**  | NOT RECOMMENDED | A strong discouragement. The behavior may be acceptable in specific circumstances when implications are understood.         |
 | **MAY**         | OPTIONAL        | Truly optional. Implementations may include or omit this item freely.                                                       |
-| **MAY NOT**     |                 | Truly optional to exclude. The item is not forbidden.                                                                       |
+| **MAY NOT**     |                 | Truly optional to exclude. The item is not forbidden (see [§12.5](#125-may-not-vs-may-in-v3)).                              |
 | **IN ANY CASE** |                 | The described action takes precedence over other rules in the specification, even if it creates a conflict.                 |
 
 ---
@@ -263,11 +263,12 @@ CHARX is an archive format for Character Card V3 objects with embedded assets.
 
 **Structure:**
 
-- A CHARX file is a ZIP archive.
+- A CHARX file is a ZIP archive with the `.charx` file extension.
 - The ZIP archive **MUST** contain a `card.json` file at the root containing the CharacterCardV3
   object.
-- The ZIP archive **MUST NOT** be encrypted.
+- The ZIP archive **SHOULD NOT** be encrypted.
 - File names and paths within the archive **SHOULD** use only ASCII characters.
+- Embedded asset paths are case-sensitive and separated by `/`.
 
 **Asset Organization:**
 
@@ -285,7 +286,9 @@ Assets **SHOULD** be organized as follows:
 | Code (.lua, .js)                       | `assets/{type}/code/`   |
 | Other                                  | `assets/{type}/other/`  |
 
-The `{type}` value corresponds to the asset's usage context (e.g., `icon`, `background`, `emotion`).
+The `{type}` value corresponds to the asset's usage context (e.g., `icon`, `background`, `emotion`,
+`user_icon`, `other`). This **MUST NOT** be taken to mean that applications must support all asset
+types or that these directories must always exist.
 
 **Application-Specific Data:**
 
@@ -295,7 +298,7 @@ The `{type}` value corresponds to the asset's usage context (e.g., `icon`, `back
 **Rejection:**
 
 - Applications **MAY** reject CHARX files that are too large, corrupted, invalid ZIP archives, or
-  encrypted.
+  encrypted (when decryption is unsupported or the password is incorrect).
 
 ---
 
@@ -515,7 +518,7 @@ placeholders (unless overridden by `nickname` in V3).
 | Used in Prompt | Yes (as substitution target) |
 
 An alternative display name. When present and non-empty, the placeholders `{{char}}`, `<char>`, and
-`<bot>` **MUST** be replaced with the `nickname` value instead of `name`.
+`<bot>` **SHOULD** be replaced with the `nickname` value instead of `name`.
 
 ### 7.2 Character Definition Fields
 
@@ -702,9 +705,11 @@ Notes from the character creator intended for users and other creators.
 
 **V3 Behavior:**
 
-- If `creator_notes_multilingual` is present and contains a matching language, that localized
-  version takes precedence.
-- If no matching language is found, `creator_notes` is used as the fallback.
+- If `creator_notes_multilingual` is undefined, `creator_notes` **MUST** be used as the creator
+  notes.
+- If `creator_notes_multilingual` is present, applications **SHOULD** treat `creator_notes` as the
+  `en` entry only if `creator_notes_multilingual` does not contain an `en` key; otherwise,
+  applications **SHOULD** ignore `creator_notes`.
 
 #### 7.5.2 `creator_notes_multilingual` (V3 Only)
 
@@ -715,14 +720,9 @@ Notes from the character creator intended for users and other creators.
 | Default        | Absent                             |
 | Used in Prompt | **MUST NOT**                       |
 
-Localized versions of creator notes. Keys **MUST** be valid ISO 639-1 language tags (e.g., `"en"`,
-`"ja"`).
-
-**Selection Algorithm:**
-
-1. Check for exact match with application's language setting.
-2. Check for language-only match (ignoring region/script).
-3. Fall back to `creator_notes`.
+Localized versions of creator notes. Keys **MUST** be valid ISO 639-1 language codes without region
+codes (e.g., `"en"`, `"ja"`). Applications **SHOULD** display the notes matching the user's client
+language and **MAY** provide a language selector.
 
 #### 7.5.3 `creator` (V2+)
 
@@ -782,7 +782,8 @@ URLs or identifiers indicating the origin of the character card.
 - Applications **MAY** provide UI to open source URLs.
 - Applications **SHOULD** only append to this array and **SHOULD NOT** modify or remove existing
   elements unless the element was added by the same application.
-- Applications **MAY** remove elements if they significantly impair performance or are harmful.
+- Applications **MAY** remove elements if they significantly impair performance or are harmful. If
+  elements are removed, applications **SHOULD** alert the user.
 
 #### 7.5.7 `creation_date` (V3 Only)
 
@@ -794,7 +795,9 @@ URLs or identifiers indicating the origin of the character card.
 | Used in Prompt | **MUST NOT**        |
 
 Unix timestamp (seconds since 1970-01-01 00:00:00 UTC) of character card creation. Applications
-**SHOULD** set this when creating a new character and **SHOULD NOT** modify it thereafter.
+**SHOULD** set this when creating a new character, **SHOULD NOT** allow users to edit it, and
+**SHOULD NOT** modify it if already present. A value of `0` **MAY** be used to indicate an unknown
+creation date (e.g., for privacy reasons).
 
 #### 7.5.8 `modification_date` (V3 Only)
 
@@ -806,7 +809,9 @@ Unix timestamp (seconds since 1970-01-01 00:00:00 UTC) of character card creatio
 | Used in Prompt | **MUST NOT**        |
 
 Unix timestamp (seconds since 1970-01-01 00:00:00 UTC) of last modification. Applications **SHOULD**
-update this when saving changes.
+add or update this when exporting, **MAY** update it when modifying the card, and **SHOULD NOT**
+allow users to edit it. A value of `0` **MAY** be used to indicate an unknown modification date
+(e.g., for privacy reasons).
 
 ### 7.6 Extension Fields
 
@@ -859,26 +864,30 @@ Binary assets associated with the character.
 
 The special URI `ccdefault:` indicates the default behavior:
 
-- For PNG/APNG embedding: the host image itself
+- For PNG/APNG embedding: the host image itself (except for `user_icon`, which **SHOULD NOT** point
+  to the host PNG/APNG image)
 - For CHARX: implementation-defined
 
 **Asset Object Structure:**
 
-| Field  | Type     | Description                               |
-| ------ | -------- | ----------------------------------------- |
-| `type` | `String` | The asset category (see below)            |
-| `uri`  | `String` | Location of the asset                     |
-| `name` | `String` | Identifier for the asset                  |
-| `ext`  | `String` | File extension (lowercase, e.g., `"png"`) |
+| Field  | Type     | Description                                                                |
+| ------ | -------- | -------------------------------------------------------------------------- |
+| `type` | `String` | The asset category (see below)                                             |
+| `uri`  | `String` | Location of the asset                                                      |
+| `name` | `String` | Identifier for the asset                                                   |
+| `ext`  | `String` | Lowercase file extension without leading `.` (e.g., `"png"`), or `"unknown"` |
 
 **URI Schemes:**
 
-| Scheme                | Description                                     |
-| --------------------- | ----------------------------------------------- |
-| `ccdefault:`          | Default/embedded asset                          |
-| `embeded://`          | Asset embedded in CHARX or PNG extension chunks |
-| `__asset:{path}`      | Asset in PNG extension chunk at `{path}`        |
-| `http://`, `https://` | Remote asset                                    |
+| Scheme                | Description                                                                 |
+| --------------------- | --------------------------------------------------------------------------- |
+| `ccdefault:`          | Default/embedded asset                                                      |
+| `embeded://`          | Asset embedded in CHARX (intentionally spelled with one `d`, not `embedded://`) |
+| `__asset:{path}`      | Asset in PNG extension chunk at `{path}`                                    |
+| `data:`               | Base64 data URL (inline asset)                                              |
+| `http://`, `https://` | Remote asset (`http://` **MAY** be ignored for security reasons)            |
+
+Applications **MAY** support additional valid URI schemes (e.g., `file://`, `ftp://`).
 
 **Asset Types:**
 
@@ -891,12 +900,18 @@ The special URI `ccdefault:` indicates the default behavior:
 
 **Behavior:**
 
-- For `icon`: Applications **SHOULD** use the first `icon` asset with `name` equal to `"main"` as
-  the default character avatar.
-- For `background`: Applications **SHOULD** use the first `background` asset with `name` equal to
-  `"main"` as the default background.
-- For `user_icon`: Applications **SHOULD** use the asset as the user's avatar.
-- For `emotion`: The `name` field identifies the emotion (e.g., `"happy"`, `"sad"`).
+- For `icon`: If an `icon` asset has `name` equal to `"main"`, applications **MUST** use it as the
+  main character avatar (if icons are supported). If multiple `icon` assets exist, there **MUST** be
+  exactly one with `name` equal to `"main"`.
+- For `background`: If a `background` asset has `name` equal to `"main"`, applications **MUST** use
+  it as the main background (if backgrounds are supported). If multiple `background` assets exist,
+  there **MUST NOT** be more than one with `name` equal to `"main"`; if none exists, applications
+  **SHOULD** use the first `background` asset.
+- For `user_icon`: Applications **SHOULD** use the asset as the user's avatar (`name` identifies the
+  user). If persona support exists, applications **SHOULD** disable persona when one or more
+  `user_icon` assets are present (this **MAY** be user-toggleable).
+- For `emotion`: The `name` field identifies the emotion (e.g., `"happy"`, `"sad"`). If an entry
+  with `name` equal to `"neutral"` exists, it **SHOULD** be used as the default.
 
 Applications **MAY** define custom asset types. Custom types **SHOULD** be prefixed with `x_` to
 avoid conflicts with future specification additions.
@@ -937,8 +952,15 @@ does not match exactly.
 
 ## 8. Lorebook (Character Book)
 
-The lorebook (called `character_book` in V2 and `character_book` in V3) provides contextual
-information entries that are conditionally inserted into prompts.
+The lorebook (stored in the `character_book` field, typed as `CharacterBook` in V2 and `Lorebook` in
+V3) provides contextual information entries that are conditionally inserted into prompts.
+
+**Requirements (V2 & V3):**
+
+- Frontends **MUST** use the character lorebook by default.
+- Character editors **MUST** save character lorebooks in the specified format.
+- The character lorebook **SHOULD** stack with user/global world books (in V2, the character book
+  **SHOULD** take full precedence over the world book).
 
 ### 8.1 Lorebook Container Fields
 
@@ -984,8 +1006,10 @@ entries are removed.
 | -------- | ------------------- |
 | Type     | `Optional<Boolean>` |
 
-When `true`, lorebook entry content may trigger other lorebook entries (i.e., keys are matched
-against inserted content, not just conversation history).
+When `true`, lorebook entry content **MAY** trigger other lorebook entries (i.e., keys are matched
+against inserted content, not just conversation history, regardless of `scan_depth`). When `false`,
+applications **MUST NOT** trigger entries from other entries' content. When undefined, behavior is
+implementation-defined.
 
 #### 8.1.6 `extensions`
 
@@ -1092,9 +1116,11 @@ reaching `token_budget`.
 | Property | Value               |
 | -------- | ------------------- |
 | Type     | `Optional<Boolean>` |
-| Default  | `false`             |
+| Default  | Unspecified         |
 
-When `true`, key matching is case-sensitive. When `false` or absent, matching is case-insensitive.
+When `true`, key matching **SHOULD** be case-sensitive. When `false`, matching **SHOULD** be
+case-insensitive. When undefined, applications **MAY** treat matching as either case-sensitive or
+case-insensitive.
 
 #### 8.2.8 `constant`
 
@@ -1103,10 +1129,11 @@ When `true`, key matching is case-sensitive. When `false` or absent, matching is
 | Type     | `Optional<Boolean>` (V2), Implementation-required (V3) |
 | Default  | `false`                                                |
 
-When `true`, the entry **MUST** match regardless of key matches, subject to `enabled` and budget
-constraints.
+When `true`, the entry **MUST** match regardless of key matches, subject to `enabled`, decorator
+conditions, and budget constraints.
 
-**V3 Note:** Implementation of this field is **REQUIRED** in V3 (was optional in V2).
+**V3 Note:** Implementation of this field is **REQUIRED** in V3 (was optional in V2). Upstream V3
+also states that if `use_regex` is `true`, `constant` **SHOULD** be ignored.
 
 #### 8.2.9 `use_regex` (V3 Only)
 
@@ -1115,7 +1142,8 @@ constraints.
 | Type     | `Boolean` |
 | Required | Yes (V3)  |
 
-When `true`, `keys` are interpreted as regular expression patterns instead of literal strings.
+When `true`, `keys` are interpreted as regular expression patterns instead of literal strings. If a
+pattern in `keys` is invalid, the entry **MUST** be considered not a match.
 
 **Implementation Notes:**
 
@@ -1187,11 +1215,14 @@ the beginning of the `content` field.
 
 - Decorators start with `@@` and end with a newline.
 - Values are space-separated from the decorator name.
-- Multiple values are comma-separated (no spaces).
+- Multiple values are comma-separated.
 - Boolean decorators (flags) have no value.
 - All decorators **MUST** appear before any non-decorator content.
-- Decorators **MUST** be removed from content before prompt insertion.
-- Unrecognized decorators **MUST** be ignored.
+- Decorators **MUST** be removed from content before prompt insertion, and newlines before and after
+  decorators **SHOULD** be trimmed.
+- Unrecognized decorators or decorators with invalid values **SHOULD** be ignored (or fall back to
+  `@@@` decorators).
+- Custom decorators **SHOULD** use Latin characters and underscores in `snake_case`.
 - If multiple decorators of the same name appear, only the first is considered (unless specified
   otherwise).
 
@@ -1204,49 +1235,52 @@ Fallback decorators use `@@@` and follow their primary decorator:
 @@@fallback_decorator fallback_value
 ```
 
-If the application does not recognize `@@primary_decorator`, it checks `@@@fallback_decorator`.
-Multiple fallbacks are checked in order.
+If the application does not recognize `@@primary_decorator` (or its value is invalid), it checks
+`@@@fallback_decorator`. Multiple fallbacks are checked in order. If an application limits
+fallback chain length, the limit **SHOULD** be at least 5.
 
 ### 9.2 Activation Decorators
 
 #### 9.2.1 `@@activate_only_after`
 
-**Value:** Integer  
-**Behavior:** The entry **SHOULD NOT** match until the chat log's assistant message count exceeds
-the specified value.
+**Value:** Integer
+**Behavior:** The entry **SHOULD NOT** match until the chat log's assistant message count is equal
+to or greater than the specified value.
 
-If message counting is not possible, the entry **SHOULD** NOT match until the Nth user input is
+If message counting is not possible, the entry **SHOULD NOT** match until the Nth user input is
 received.
 
 #### 9.2.2 `@@activate_only_every`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** The entry **SHOULD NOT** match unless the chat log's assistant message count is
 divisible by the specified value.
 
-If message counting is not possible, the fallback behavior is implementation-defined.
+If message counting is not possible, the fallback behavior is contradictory in upstream V3 (see
+[§12.13](#1213-activate_only_every-fallback-contradiction)).
 
 #### 9.2.3 `@@keep_activate_after_match`
 
-**Value:** None (flag)  
+**Value:** None (flag)
 **Behavior:** Once the entry matches, it **SHOULD** remain active **IN ANY CASE** for subsequent
-messages, even if keys no longer match.
+messages, even if keys no longer match (see
+[§12.14](#1214-keep_activate_after_match--dont_activate_after_match-wording)).
 
 #### 9.2.4 `@@dont_activate_after_match`
 
-**Value:** None (flag)  
+**Value:** None (flag)
 **Behavior:** Once the entry matches, it **SHOULD NOT** match again **IN ANY CASE** for subsequent
-messages.
+messages (see [§12.14](#1214-keep_activate_after_match--dont_activate_after_match-wording)).
 
 #### 9.2.5 `@@activate`
 
-**Value:** None (flag)  
+**Value:** None (flag)
 **Behavior:** The entry **SHOULD** match **IN ANY CASE**, regardless of key matches or other
 conditions.
 
 #### 9.2.6 `@@dont_activate`
 
-**Value:** None (flag)  
+**Value:** None (flag)
 **Behavior:** The entry **SHOULD NOT** match **IN ANY CASE**, unless `@@activate` is also present.
 Useful for disabling entries or as fallback targets.
 
@@ -1254,9 +1288,10 @@ Useful for disabling entries or as fallback targets.
 
 #### 9.3.1 `@@depth`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** Insert the content at the specified depth in the chat log (0 = most recent, higher =
-earlier).
+earlier). If the value is greater than the total message count, insert before the oldest message.
+If the value is less than 1, insert after the most recent message. Ignored in non-chat contexts.
 
 **Special Case (depth = 0):**
 
@@ -1268,35 +1303,37 @@ If chat-based insertion is not possible:
 - If depth > total message count: insert in a low-priority position.
 - Otherwise: insert in a high-priority position.
 
-Ignored if `@@position` is present.
+Ignored if `@@position` is present. (Upstream also mentions ignoring if `@@after` is present; see
+[§12.12](#1212-dangling-after-reference).)
 
 #### 9.3.2 `@@instruct_depth`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** Same as `@@depth` but measures depth in tokens rather than messages. Suitable for
 non-chat contexts.
 
-Ignored if `@@position` is present.
+Ignored if the context is chat-based or if `@@position` is present.
 
 #### 9.3.3 `@@reverse_depth`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** Same as `@@depth` but counting from the oldest message. Equivalent to
 `@@depth <total_messages - value>`.
 
-Ignored if `@@position` or `@@depth` is present.
+Ignored if `@@position` or `@@depth` is present. (See
+[§12.11](#1211-reverse_depth-chat-context-typo) regarding the upstream chat-context typo.)
 
 #### 9.3.4 `@@reverse_instruct_depth`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** Same as `@@instruct_depth` but counting from the beginning. Equivalent to
 `@@instruct_depth <total_tokens - value>`.
 
-Ignored if `@@position` or `@@instruct_depth` is present.
+Ignored if the context is chat-based or if `@@position` or `@@instruct_depth` is present.
 
 #### 9.3.5 `@@position`
 
-**Value:** String  
+**Value:** String
 **Behavior:** Insert content at a named position in the prompt structure.
 
 | Value         | Position                       |
@@ -1310,26 +1347,27 @@ Applications **MAY** support additional positions. Unrecognized positions **SHOU
 
 #### 9.3.6 `@@role`
 
-**Value:** `"assistant"`, `"system"`, or `"user"`  
+**Value:** `"assistant"`, `"system"`, or `"user"`
 **Behavior:** Treat the content as having the specified role. Relevant for chat-format APIs.
 
 ### 9.4 Scanning Decorators
 
 #### 9.4.1 `@@scan_depth`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** Override the lorebook's `scan_depth` for this entry only.
 
 #### 9.4.2 `@@instruct_scan_depth`
 
-**Value:** Integer  
-**Behavior:** Same as `@@scan_depth` but measured in tokens rather than messages.
+**Value:** Integer
+**Behavior:** Same as `@@scan_depth` but measured in tokens rather than messages. Ignored if the
+context is chat-based or if recent tokens cannot be determined.
 
 ### 9.5 Conditional Decorators
 
 #### 9.5.1 `@@is_greeting`
 
-**Value:** Integer  
+**Value:** Integer
 **Behavior:** The entry **MUST NOT** match unless the active greeting index equals the specified
 value.
 
@@ -1340,7 +1378,7 @@ Ignored if greeting detection is not possible.
 
 #### 9.5.2 `@@is_user_icon`
 
-**Value:** String  
+**Value:** String
 **Behavior:** The entry **SHOULD NOT** match unless the active user icon's `name` equals the
 specified value.
 
@@ -1348,7 +1386,7 @@ Ignored if user icon detection is not possible.
 
 #### 9.5.3 `@@ignore_on_max_context`
 
-**Value:** None (flag)  
+**Value:** None (flag)
 **Behavior:** The entry **SHOULD NOT** match when context is at maximum capacity, or **SHOULD** be
 trimmed first when maximum context is reached.
 
@@ -1358,17 +1396,19 @@ Ignored if context limit detection is not possible.
 
 #### 9.6.1 `@@additional_keys`
 
-**Value:** Comma-separated strings  
+**Value:** Comma-separated strings
 **Behavior:** The entry **SHOULD NOT** match unless the chat log contains at least one of these
 additional keys (in addition to the primary `keys` requirement).
 
 This decorator **MAY** appear multiple times (values accumulate).
 
-When `use_regex` is `true`, values are treated as regex patterns.
+When `use_regex` is `true`, values are treated as regex patterns. If any pattern is invalid, the
+entry **MUST** be considered not a match. Applications **MAY** ignore this decorator when
+`use_regex` is `true` for performance reasons.
 
 #### 9.6.2 `@@exclude_keys`
 
-**Value:** Comma-separated strings  
+**Value:** Comma-separated strings
 **Behavior:** The entry **SHOULD NOT** match if the chat log contains any of these keys.
 
 Ignored when `use_regex` is `true`.
@@ -1377,7 +1417,7 @@ Ignored when `use_regex` is `true`.
 
 #### 9.7.1 `@@disable_ui_prompt`
 
-**Value:** String (`"post_history_instructions"` or `"system_prompt"`)  
+**Value:** String (`"post_history_instructions"` or `"system_prompt"`)
 **Behavior:** Applications **MAY** disable the specified UI-level prompt when this entry is active.
 
 Applications **MAY** define additional UI prompt types.
@@ -1396,12 +1436,12 @@ Curly Braced Syntax (CBS), also called macros, provides dynamic value substituti
 
 #### 10.1.1 `{{char}}`
 
-**Aliases:** `<char>`, `<bot>`, `<BOT>` (V1 only)  
+**Aliases:** `<char>` (V3), `<bot>` (V3), `<BOT>` (V1/V2)
 **Replacement:** The character's `nickname` (if present and non-empty) or `name`.
 
 #### 10.1.2 `{{user}}`
 
-**Aliases:** `<USER>` (V1 only)  
+**Aliases:** `<USER>` (V1/V2)
 **Replacement:** The user's display name or current persona name.
 
 ### 10.2 Randomization Macros
@@ -1410,12 +1450,15 @@ Curly Braced Syntax (CBS), also called macros, provides dynamic value substituti
 
 **Replacement:** One randomly selected value from the comma-separated list.
 
-**Escape:** Use `::` for literal commas (e.g., `{{random:a::b,c}}` may produce `"a,b"` or `"c"`).
+**Escape:** Use `\,` for literal commas (e.g., `{{random:a\,b,c}}` may produce `"a,b"` or `"c"`).
 
 #### 10.2.2 `{{pick:A,B,C...}}`
 
 **Replacement:** One value from the comma-separated list, selected to be consistent across identical
 conditions within the same context.
+
+**Escape:** Use `\,` for literal commas. (Note: upstream V3 example uses `{{pick::...}}`; see
+[§12.16](#1216-pick-double-colon-example).)
 
 Applications **SHOULD** make effort to return the same value for identical `{{pick:...}}`
 expressions in the same generation context.
@@ -1430,19 +1473,19 @@ expressions in the same generation context.
 
 #### 10.3.1 `{{// A}}`
 
-**Replacement:** Empty string.  
-**Behavior:** The content `A` is discarded entirely. **SHOULD NOT** be used for lorebook key
-matching.
+**Replacement:** Empty string.
+**Behavior:** The content `A` is discarded entirely and **SHOULD NOT** be displayed to the user.
+**SHOULD NOT** be used for lorebook key matching.
 
 #### 10.3.2 `{{hidden_key:A}}`
 
-**Replacement:** Empty string.  
+**Replacement:** Empty string.
 **Behavior:** Same as `{{// A}}` but the value **SHOULD** be considered for recursive lorebook
 scanning.
 
 #### 10.3.3 `{{comment: A}}`
 
-**Replacement:** Empty string (in prompts).  
+**Replacement:** Empty string (in prompts).
 **Behavior:** The content `A` **MAY** be displayed to the user as an inline comment in the UI but
 **MUST** NOT be sent to the AI model. **SHOULD NOT** be used for lorebook key matching.
 
@@ -1458,7 +1501,7 @@ scanning.
 
 #### 10.5.1 `{{original}}`
 
-**Context:** Only valid within `system_prompt` and `post_history_instructions` fields.  
+**Context:** Only valid within `system_prompt` and `post_history_instructions` fields.
 **Replacement:** The default/global value that would have been used if the character-specific field
 were empty.
 
@@ -1470,20 +1513,23 @@ This section defines the processing requirements for placeholder substitution.
 
 ### 11.1 Fields Subject to Substitution
 
-The following fields **MUST** have placeholders replaced:
+The following table summarizes which fields are expected to have placeholders replaced. Upstream V1
+explicitly mandates substitution for the five core V1 fields (inherited by V2); V2 additionally
+mandates `{{original}}` for `system_prompt` and `post_history_instructions`. V3 allows CBS macros
+anywhere and requires replacing defined CBS wherever supported.
 
-| Field                       | V1  | V2  | V3  |
-| --------------------------- | --- | --- | --- |
-| `description`               | ✓   | ✓   | ✓   |
-| `personality`               | ✓   | ✓   | ✓   |
-| `scenario`                  | ✓   | ✓   | ✓   |
-| `first_mes`                 | ✓   | ✓   | ✓   |
-| `mes_example`               | ✓   | ✓   | ✓   |
-| `alternate_greetings`       | —   | ✓   | ✓   |
-| `group_only_greetings`      | —   | —   | ✓   |
-| `system_prompt`             | —   | ✓   | ✓   |
-| `post_history_instructions` | —   | ✓   | ✓   |
-| Lorebook `content`          | —   | ✓   | ✓   |
+| Field                       | V1  | V2      | V3  |
+| --------------------------- | --- | ------- | --- |
+| `description`               | ✓   | ✓       | ✓   |
+| `personality`               | ✓   | ✓       | ✓   |
+| `scenario`                  | ✓   | ✓       | ✓   |
+| `first_mes`                 | ✓   | ✓       | ✓   |
+| `mes_example`               | ✓   | ✓       | ✓   |
+| `alternate_greetings`       | —   | (impl.) | ✓   |
+| `group_only_greetings`      | —   | —       | ✓   |
+| `system_prompt`             | —   | `{{original}}` | ✓ |
+| `post_history_instructions` | —   | `{{original}}` | ✓ |
+| Lorebook `content`          | —   | (impl.) | ✓   |
 
 ### 11.2 Processing Order
 
@@ -1513,7 +1559,7 @@ this consolidated document.
 
 ### 12.1 `{{user}}` in `name` Field
 
-**Source:** V1 Specification  
+**Source:** V1 Specification
 **Issue:** Whether `{{user}}` and `<USER>` should be replaced inside the `name` field is explicitly
 marked as "UNSPECIFIED."
 
@@ -1522,7 +1568,7 @@ circular references.
 
 ### 12.2 WEBP Embedding
 
-**Source:** V1 Specification  
+**Source:** V1 Specification
 **Issue:** WEBP embedding is explicitly not covered "due to technical ambiguities."
 
 **Recommendation:** Implementations requiring WEBP support should define their own embedding
@@ -1530,7 +1576,7 @@ mechanism or convert to PNG.
 
 ### 12.3 Default User Name
 
-**Source:** V1 Specification  
+**Source:** V1 Specification
 **Issue:** A default value for the user's name "**MUST** exist" but no specific default is mandated.
 
 **Recommendation:** Common defaults include `"User"`, `"You"`, or `"Anon"`.
@@ -1543,7 +1589,7 @@ mechanism or convert to PNG.
 
 ### 12.5 `**MAY** NOT` vs `**MAY**` in V3
 
-**Source:** V3 Specification  
+**Source:** V3 Specification
 **Issue:** The V3 spec defines `**MAY** NOT` with the adjective "forbidden" but states it means
 "truly optional." This is contradictory.
 
@@ -1552,7 +1598,7 @@ mechanism or convert to PNG.
 
 ### 12.6 `{{original}}` Scope
 
-**Source:** V2 Specification  
+**Source:** V2 Specification
 **Issue:** The `{{original}}` placeholder description for `post_history_instructions` incorrectly
 references "system_prompt" in the replacement text.
 
@@ -1561,7 +1607,7 @@ post-history instructions, not the system prompt.
 
 ### 12.7 V3 `group_only_greetings` Requirement
 
-**Source:** V3 Specification  
+**Source:** V3 Specification
 **Issue:** The TypeScript interface shows `group_only_greetings: Array<string>` (required), but
 behavioral text does not mandate a default.
 
@@ -1569,7 +1615,7 @@ behavioral text does not mandate a default.
 
 ### 12.8 PNG Chunk Naming ("Chara" vs "chara")
 
-**Source:** V1 Specification  
+**Source:** V1 Specification
 **Issue:** V1 refers to "Chara" EXIF metadata, but PNG uses tEXt chunks. The chunk keyword is
 `chara` (lowercase in practice).
 
@@ -1577,7 +1623,7 @@ behavioral text does not mandate a default.
 
 ### 12.9 Prefill Concatenation Order
 
-**Source:** V3 Specification  
+**Source:** V3 Specification
 **Issue:** When multiple entries with `@@depth 0` and `@@role assistant` exist, they are
 concatenated "in insertion_order," but it's unclear if this means ascending or descending.
 
@@ -1585,12 +1631,63 @@ concatenated "in insertion_order," but it's unclear if this means ascending or d
 
 ### 12.10 Regex in `secondary_keys`
 
-**Source:** V3 Specification  
+**Source:** V3 Specification
 **Issue:** States `secondary_keys` "**SHOULD** be ignored" when `use_regex` is true, but
 `@@additional_keys` works with regex. Inconsistent behavior.
 
 **Recommendation:** Follow specification literally; use `@@additional_keys` for regex scenarios
 requiring secondary conditions.
+
+### 12.11 `@@reverse_depth` Chat-Context Typo
+
+**Source:** V3 Specification
+**Issue:** States *"if the context is chat based, the application **SHOULD** ignore this
+decorator,"* which appears to be a copy-paste error from `@@instruct_depth` /
+`@@reverse_instruct_depth`.
+
+**Recommendation:** Support `@@reverse_depth` in chat-based contexts (the inverse of `@@depth`).
+
+### 12.12 Dangling `@@after` Reference
+
+**Source:** V3 Specification
+**Issue:** Under `@@depth`, states *"If decorator `@@after` is present, the application **SHOULD**
+ignore this decorator,"* but `@@after` is not defined anywhere in the specification.
+
+**Recommendation:** Ignore the reference unless supporting a custom `@@after` decorator.
+
+### 12.13 `@@activate_only_every` Fallback Contradiction
+
+**Source:** V3 Specification
+**Issue:** Contains two consecutive fallback paragraphs for when message counts cannot be
+determined: the first states the application **SHOULD** activate; the second states it **SHOULD
+NOT** activate until the Nth user input and then reset the counter.
+
+**Recommendation:** Choose one behavior explicitly (counting user inputs is closer to intent).
+
+### 12.14 `@@keep_activate_after_match` / `@@dont_activate_after_match` Wording
+
+**Source:** V3 Specification
+**Issue:** States the rule applies if the entry matched before *"more than once"* rather than
+*"at least once."*
+
+**Recommendation:** Trigger the sticky behavior after the first match (1+).
+
+### 12.15 `secondary_keys` Type vs. Prose
+
+**Source:** V3 Specification
+**Issue:** The TypeScript interface types `secondary_keys` as `Array<string>`, while the prose
+describes it as *"multiple values separated by a comma, as strings."*
+
+**Recommendation:** Follow the TypeScript interface (`Array<string>`), which matches V2 and actual
+implementations.
+
+### 12.16 `{{pick::...}}` Double-Colon Example
+
+**Source:** V3 Specification
+**Issue:** The heading defines `{{pick:A,B,C...}}`, while the example writes
+`{{pick::Hello,Hi,Hey}}`.
+
+**Recommendation:** Follow the single-colon syntax `{{pick:A,B,C...}}`.
 
 ---
 
@@ -1600,6 +1697,8 @@ requiring secondary conditions.
 
 ```
 function detectVersion(data):
+    if data is not a non-null object:
+        return "Unknown"
     if data.spec == "chara_card_v3":
         return "V3"
     if data.spec == "chara_card_v2":
@@ -1643,7 +1742,8 @@ To upgrade a V2 card to V3:
 1. Copy all V2 `data` fields to V3 `data`.
 2. Set `spec` to `"chara_card_v3"`.
 3. Set `spec_version` to `"3.0"`.
-4. Rename `character_book` entries to conform to V3 `Lorebook` structure.
+4. Update `character_book` entries to conform to the V3 `LorebookEntry` structure (the
+   `character_book` field name itself is unchanged).
 5. Add `use_regex: false` to all lorebook entries.
 6. Add `group_only_greetings: []`.
 
@@ -1872,15 +1972,16 @@ typedef CharacterCard = Union<CharacterCardV1, CharacterCardV2, CharacterCardV3>
 | `@@is_user_icon`              | String     | Match only for specific user icon         |
 | `@@ignore_on_max_context`     | —          | Skip when context is full                 |
 | `@@additional_keys`           | String,... | Require additional keys                   |
-| `@@exclude_keys`              | String     |
+| `@@exclude_keys`              | String,... | Exclude entry if any listed key matches   |
+| `@@disable_ui_prompt`         | String     | Disable named UI prompt when active       |
 
 ## Appendix C: Data Structure's Conceptual Diagram
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="CC_Specs_Dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="CC_Specs_Light.svg">
-  <img 
+  <img
     alt="Diagram showing relationship and structures of an implementation of the specifications"
-    src="default-image.png"
+    src="CC_Specs_Light.svg"
   >
 </picture>
