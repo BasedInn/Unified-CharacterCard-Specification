@@ -1518,18 +1518,18 @@ explicitly mandates substitution for the five core V1 fields (inherited by V2); 
 mandates `{{original}}` for `system_prompt` and `post_history_instructions`. V3 allows CBS macros
 anywhere and requires replacing defined CBS wherever supported.
 
-| Field                       | V1  | V2      | V3  |
-| --------------------------- | --- | ------- | --- |
-| `description`               | ✓   | ✓       | ✓   |
-| `personality`               | ✓   | ✓       | ✓   |
-| `scenario`                  | ✓   | ✓       | ✓   |
-| `first_mes`                 | ✓   | ✓       | ✓   |
-| `mes_example`               | ✓   | ✓       | ✓   |
-| `alternate_greetings`       | —   | (impl.) | ✓   |
-| `group_only_greetings`      | —   | —       | ✓   |
-| `system_prompt`             | —   | `{{original}}` | ✓ |
-| `post_history_instructions` | —   | `{{original}}` | ✓ |
-| Lorebook `content`          | —   | (impl.) | ✓   |
+| Field                       | V1  | V2             | V3  |
+| --------------------------- | --- | -------------- | --- |
+| `description`               | ✓   | ✓              | ✓   |
+| `personality`               | ✓   | ✓              | ✓   |
+| `scenario`                  | ✓   | ✓              | ✓   |
+| `first_mes`                 | ✓   | ✓              | ✓   |
+| `mes_example`               | ✓   | ✓              | ✓   |
+| `alternate_greetings`       | —   | (impl.)        | ✓   |
+| `group_only_greetings`      | —   | —              | ✓   |
+| `system_prompt`             | —   | `{{original}}` | ✓   |
+| `post_history_instructions` | —   | `{{original}}` | ✓   |
+| Lorebook `content`          | —   | (impl.)        | ✓   |
 
 ### 11.2 Processing Order
 
